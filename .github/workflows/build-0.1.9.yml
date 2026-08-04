@@ -10,7 +10,7 @@ env:
   CI: "true"
   JAVA_DISTRIBUTION: "oracle"
   JAVA_VERSION: "17.0.1"
-  ANDROID_PLATFORM: "android-37"
+  ANDROID_PLATFORM: "android-37.0"
   ANDROID_BUILD_TOOLS: "37.0.0"
   RELEASE_DIR: app/build/outputs/apk/release
 
