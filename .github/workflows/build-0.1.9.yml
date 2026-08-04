@@ -1,0 +1,76 @@
+name: Build Sesame-AG 0.1.9
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci-build-0.1.9
+
+env:
+  CI: "true"
+  JAVA_DISTRIBUTION: "oracle"
+  JAVA_VERSION: "17.0.1"
+  ANDROID_PLATFORM: "android-37"
+  ANDROID_BUILD_TOOLS: "37.0.0"
+  RELEASE_DIR: app/build/outputs/apk/release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout 0.1.9 source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: 4204-0.1.9
+
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          architecture: x64
+          check-latest: false
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK packages
+        shell: bash
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;37.0.0"
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null
+          set -o pipefail
+
+      - name: Print toolchain versions
+        shell: bash
+        run: |
+          java -version
+          sdkmanager --version
+          ./gradlew --version
+
+      - name: Build release APKs
+        shell: bash
+        run: |
+          ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Verify APK signatures
+        shell: bash
+        run: |
+          ls -la "${RELEASE_DIR}"
+          for apk in "${RELEASE_DIR}"/*.apk; do
+            echo "== $(basename "$apk") =="
+            "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$apk" | head -n 20
+          done
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sesame-AG-0.1.9-apks
+          path: ${{ env.RELEASE_DIR }}/*.apk
+          if-no-files-found: error
